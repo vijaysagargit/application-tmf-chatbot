@@ -25,6 +25,18 @@ ingestion and search pipeline diagrams, and the technology map for each stage.
 - Git.
 - A Kimi OpenAI-compatible endpoint and credentials.
 
+## Get the code
+
+```powershell
+git clone https://github.com/vijaysagargit/application-tmf-chatbot.git
+cd application-tmf-chatbot
+```
+
+The seven TMF630 PDFs are tracked in `data/docs`, so no separate download is
+needed and `data/docs/SHA256SUMS.txt` can verify them. The `.env` file is
+git-ignored and is created from `.env.example` in the setup step below; no
+credentials are stored in the repository.
+
 ## Setup
 
 ### Windows PowerShell
