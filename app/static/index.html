@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMF630 Assistant</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --panel: #ffffff;
+      --ink: #162033;
+      --muted: #64748b;
+      --line: #dbe4ee;
+      --brand: #0f5c9c;
+      --brand-dark: #0b4778;
+      --accent: #0f9d8a;
+      --user: #0f5c9c;
+      --user-ink: #ffffff;
+      --shadow: 0 14px 40px rgba(15, 45, 75, 0.10);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(15, 157, 138, 0.10), transparent 32%),
+        radial-gradient(circle at 92% 8%, rgba(15, 92, 156, 0.12), transparent 36%),
+        var(--bg);
+      color: var(--ink);
+    }
+    .app { display: flex; flex-direction: column; height: 100vh; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px 26px;
+      background: linear-gradient(120deg, var(--brand-dark), var(--brand));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(15, 45, 75, 0.18);
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
+    header p { margin: 4px 0 0; font-size: 12px; opacity: 0.86; }
+    .status {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      white-space: nowrap;
+    }
+    .status.ok { background: rgba(16, 185, 129, 0.22); }
+    .status.warn { background: rgba(245, 158, 11, 0.24); }
+    .status.error { background: rgba(239, 68, 68, 0.24); }
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 20px;
+      padding: 20px 26px 24px;
+      overflow: hidden;
+    }
+    .chat {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+    .welcome {
+      max-width: 680px;
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      padding: 28px;
+    }
+    .welcome h2 { margin: 0 0 8px; color: var(--ink); font-size: 22px; }
+    .welcome p { margin: 0; line-height: 1.6; font-size: 14px; }
+    .message { display: flex; flex-direction: column; max-width: 86%; }
+    .message.user { align-self: flex-end; align-items: flex-end; }
+    .message.assistant { align-self: flex-start; align-items: flex-start; }
+    .bubble {
+      padding: 13px 16px;
+      border-radius: 16px;
+      line-height: 1.6;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    .message.user .bubble {
+      background: var(--user);
+      color: var(--user-ink);
+      border-bottom-right-radius: 4px;
+    }
+    .message.assistant .bubble {
+      background: #f7fafc;
+      border: 1px solid var(--line);
+      border-bottom-left-radius: 4px;
+      color: var(--ink);
+    }
+    .answer-text { white-space: pre-wrap; }
+    .loading { color: var(--muted); font-style: italic; }
+    .error-text { color: #b42318; }
+    .sources { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .sources-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .source-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+    .source-title { font-weight: 700; color: var(--brand); }
+    .source-file { color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .source-meta { color: var(--muted); margin-top: 4px; font-size: 11px; }
+    .composer {
+      display: flex;
+      gap: 12px;
+      padding: 14px 18px;
+      border-top: 1px solid var(--line);
+      background: #fbfdff;
+    }
+    textarea {
+      flex: 1;
+      min-height: 56px;
+      max-height: 150px;
+      resize: vertical;
+      padding: 12px 14px;
+      border: 1px solid #c7d5e4;
+      border-radius: 12px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      outline: none;
+      background: #fff;
+    }
+    textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(15, 92, 156, 0.12);
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      background: var(--brand);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--brand-dark); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    #send { min-width: 96px; padding: 0 20px; }
+    .sidebar {
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .side-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 22px rgba(15, 45, 75, 0.06);
+    }
+    .side-card h2 {
+      margin: 0 0 12px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--muted);
+    }
+    .doc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid #edf2f7;
+      font-size: 12px;
+    }
+    .doc-item:last-child { border-bottom: 0; }
+    .part-badge {
+      flex-shrink: 0;
+      min-width: 46px;
+      text-align: center;
+      padding: 5px 7px;
+      border-radius: 8px;
+      background: rgba(15, 92, 156, 0.10);
+      color: var(--brand);
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .doc-body { min-width: 0; }
+    .doc-name { color: var(--ink); overflow-wrap: anywhere; line-height: 1.35; }
+    .doc-count { color: var(--muted); margin-top: 3px; font-size: 11px; }
+    .sample {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #f5f9fd;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 11px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    .sample:hover { background: #eaf3fb; border-color: #b9cee3; }
+    .note p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; padding: 14px; }
+      .sidebar { display: none; }
+      header { padding: 14px 16px; }
+      header p { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>TMF630 Assistant</h1>
+        <p>Grounded answers from the TMF630 REST API Design Guidelines, Parts 1-7.</p>
+      </div>
+      <div id="status" class="status">Checking index...</div>
+    </header>
+
+    <main>
+      <section class="chat">
+        <div id="messages" class="messages">
+          <div class="welcome" id="welcome">
+            <h2>Ask the TMF630 guidelines</h2>
+            <p>
+              Get concise answers with citations to the exact TMF630 part and page.
+              The assistant only uses the indexed PDFs in <strong>data/docs</strong>.
+            </p>
+          </div>
+        </div>
+
+        <form id="composer" class="composer">
+          <textarea
+            id="question"
+            rows="2"
+            placeholder="Ask about resources, HTTP methods, status codes, payloads, or API design rules..."
+            aria-label="Question"
+          ></textarea>
+          <button id="send" type="submit">Ask</button>
+        </form>
+      </section>
+
+      <aside class="sidebar">
+        <section class="side-card">
+          <h2>Indexed documents</h2>
+          <div id="documents">
+            <div class="doc-count">Loading...</div>
+          </div>
+        </section>
+
+        <section class="side-card">
+          <h2>Try asking</h2>
+          <button class="sample" data-question="What HTTP status code should be returned after creating a resource?">
+            What status code follows resource creation?
+          </button>
+          <button class="sample" data-question="How should a resource representation include links?">
+            How should resource links be represented?
+          </button>
+          <button class="sample" data-question="What are the guidelines for error responses and problem details?">
+            What are the error response guidelines?
+          </button>
+          <button class="sample" data-question="How should pagination be implemented in TMF630 APIs?">
+            How should pagination work?
+          </button>
+        </section>
+
+        <section class="side-card note">
+          <h2>Grounded by design</h2>
+          <p>
+            Answers are generated only from retrieved TMF630 context.
+            If the guidelines do not cover a question, the assistant says so
+            instead of guessing.
+          </p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const messagesEl = document.getElementById('messages');
+    const form = document.getElementById('composer');
+    const input = document.getElementById('question');
+    const sendBtn = document.getElementById('send');
+    const statusEl = document.getElementById('status');
+    const documentsEl = document.getElementById('documents');
+    let busy = false;
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[char]));
+    }
+
+    function renderAnswerHtml(text) {
+      let html = escapeHtml(text);
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/\n/g, '<br>');
+      return html;
+    }
+
+    function removeWelcome() {
+      const welcome = document.getElementById('welcome');
+      if (welcome) welcome.remove();
+    }
+
+    function scrollToBottom() {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function addMessage(role, text) {
+      removeWelcome();
+      const wrapper = document.createElement('div');
+      wrapper.className = `message ${role}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      const answer = document.createElement('div');
+      answer.className = 'answer-text';
+      answer.textContent = text;
+      bubble.appendChild(answer);
+      wrapper.appendChild(bubble);
+      messagesEl.appendChild(wrapper);
+      scrollToBottom();
+      return bubble;
+    }
+
+    function setBubbleText(bubble, text, isError) {
+      bubble.innerHTML = '';
+      const answer = document.createElement('div');
+      answer.className = 'answer-text' + (isError ? ' error-text' : '');
+      answer.textContent = text;
+      bubble.appendChild(answer);
+    }
+
+    function setBubbleHtml(bubble, text) {
+      bubble.innerHTML = '';
+      const answer = document.createElement('div');
+      answer.className = 'answer-text';
+      answer.innerHTML = renderAnswerHtml(text);
+      bubble.appendChild(answer);
+    }
+
+    function renderSources(bubble, sources) {
+      const block = document.createElement('div');
+      block.className = 'sources';
+      const heading = document.createElement('div');
+      heading.className = 'sources-title';
+      heading.textContent = 'TMF630 sources';
+      block.appendChild(heading);
+
+      if (!sources || !sources.length) {
+        const none = document.createElement('div');
+        none.className = 'source-meta';
+        none.textContent = 'No TMF630 source matched this question.';
+        block.appendChild(none);
+        bubble.appendChild(block);
+        return;
+      }
+
+      sources.forEach((source) => {
+        const card = document.createElement('div');
+        card.className = 'source-card';
+
+        const title = document.createElement('div');
+        title.className = 'source-title';
+        title.textContent = `Part ${source.part} · page ${source.page}`;
+
+        const file = document.createElement('div');
+        file.className = 'source-file';
+        file.textContent = source.file;
+
+        const meta = document.createElement('div');
+        meta.className = 'source-meta';
+        const score = Math.round(Number(source.score || 0) * 100);
+        meta.textContent = `Similarity ${score}%` + (source.is_ocr ? ' · OCR page' : '');
+
+        card.append(title, file, meta);
+        block.appendChild(card);
+      });
+
+      bubble.appendChild(block);
+      scrollToBottom();
+    }
+
+    function setStatus(text, kind, detail) {
+      statusEl.textContent = text;
+      statusEl.className = `status ${kind || ''}`.trim();
+      statusEl.title = detail || '';
+    }
+
+    async function checkHealth() {
+      try {
+        const response = await fetch('/health');
+        const data = await response.json();
+        if (data.status === 'ok') {
+          setStatus(`Indexed: ${data.chunks} chunks`, 'ok', data.detail || '');
+        } else if (data.status === 'degraded') {
+          setStatus('Kimi configuration needed', 'warn', data.detail || '');
+        } else {
+          setStatus('Index unavailable', 'error', data.detail || '');
+        }
+      } catch (error) {
+        setStatus('Service offline', 'error', error.message);
+      }
+    }
+
+    async function loadDocuments() {
+      try {
+        const response = await fetch('/documents');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        documentsEl.innerHTML = '';
+
+        if (!data.documents || !data.documents.length) {
+          const empty = document.createElement('div');
+          empty.className = 'doc-count';
+          empty.textContent = 'No documents indexed yet.';
+          documentsEl.appendChild(empty);
+          return;
+        }
+
+        data.documents.forEach((doc) => {
+          const row = document.createElement('div');
+          row.className = 'doc-item';
+
+          const badge = document.createElement('div');
+          badge.className = 'part-badge';
+          badge.textContent = doc.part ? `Part ${doc.part}` : 'Part ?';
+
+          const body = document.createElement('div');
+          body.className = 'doc-body';
+
+          const name = document.createElement('div');
+          name.className = 'doc-name';
+          name.textContent = doc.file;
+
+          const count = document.createElement('div');
+          count.className = 'doc-count';
+          count.textContent = `${doc.chunks} chunks`;
+
+          body.append(name, count);
+          row.append(badge, body);
+          documentsEl.appendChild(row);
+        });
+      } catch (error) {
+        documentsEl.innerHTML = '';
+        const failure = document.createElement('div');
+        failure.className = 'doc-count';
+        failure.textContent = 'Could not load the document list.';
+        documentsEl.appendChild(failure);
+      }
+    }
+
+    async function askQuestion(question) {
+      const cleanQuestion = String(question || '').trim();
+      if (!cleanQuestion || busy) return;
+
+      busy = true;
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Thinking...';
+
+      addMessage('user', cleanQuestion);
+      const bubble = addMessage('assistant', 'Searching the TMF630 index...');
+      const loadingText = bubble.querySelector('.answer-text');
+      if (loadingText) loadingText.classList.add('loading');
+      scrollToBottom();
+
+      try {
+        const response = await fetch('/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: cleanQuestion })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.detail || `Request failed (${response.status})`);
+        }
+
+        setBubbleHtml(bubble, data.answer || 'No answer was returned.');
+        renderSources(bubble, data.sources || []);
+        loadDocuments();
+      } catch (error) {
+        setBubbleText(
+          bubble,
+          `I could not answer that request. ${error.message}`,
+          true
+        );
+      } finally {
+        busy = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Ask';
+        scrollToBottom();
+        input.focus();
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (busy) return;
+      const question = input.value.trim();
+      input.value = '';
+      if (question) askQuestion(question);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    document.querySelectorAll('.sample').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (busy) return;
+        input.value = button.dataset.question || '';
+        form.requestSubmit();
+      });
+    });
+
+    checkHealth();
+    loadDocuments();
+  </script>
+</body>
+</html>

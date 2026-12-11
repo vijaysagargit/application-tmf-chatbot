@@ -1,0 +1,8 @@
+TMF630 RAG Chatbot
+Copyright 2026 application-tmf-chatbot contributors
+
+This repository includes third-party TMF630 REST API Design Guidelines PDFs
+under data/docs. Those documents remain subject to TM Forum's terms and are
+not licensed under this repository's Apache-2.0 license.
+
+See THIRD_PARTY_NOTICES.md for attribution and redistribution terms.
